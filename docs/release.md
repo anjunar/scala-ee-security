@@ -3,7 +3,8 @@
 For the owner: the steps that publish a release to Maven Central. They follow Scala EE Servlet's (`docs/release.md`
 there), which follow JSON Mapper's, Reflection's and the owner's other repositories under `com.anjunar`. Nothing in the
 build publishes by itself, and nothing here runs without the owner's credentials and key. No session signs, uploads,
-tags or pushes. The repository has no remote yet: creating `anjunar/scala-ee-security` on GitHub is the owner's step.
+tags or pushes unless the owner says so. The repository is on GitHub since 2026-12-09, `anjunar/scala-ee-security`
+(`master`), created on the owner's word; it is private for now, and making it public is the owner's step.
 
 ## 1. What the first release contains
 
