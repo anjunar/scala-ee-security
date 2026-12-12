@@ -12,6 +12,7 @@ import com.anjunar.scalaee.security.{AuthenticationStatus, CallerPrincipal}
 import com.anjunar.scalaee.security.authentication.mechanism.http.{HttpAuthenticationMechanism, HttpMessageContext}
 import com.anjunar.scalaee.security.credential.{Credential, UsernamePasswordCredential}
 import com.anjunar.scalaee.security.identitystore.{CredentialValidationResult, IdentityStore}
+import com.anjunar.scalaee.security.servlet.CrossSiteProtection
 import com.anjunar.scalaee.servlet.cdi.{HttpServerCustomizer, ServerStartup}
 import com.anjunar.scalaee.servlet.http.{HttpServletRequest, HttpServletResponse}
 
@@ -59,6 +60,14 @@ final class Member(name: String, val id: Int) extends CallerPrincipal(name)
   override def cleanSubject(request: HttpServletRequest, response: HttpServletResponse, context: HttpMessageContext): Unit =
     Log.add(s"cleanSubject caller=${request.userPrincipal.fold("-")(_.name)}")
     super.cleanSubject(request, response, context)
+
+/** The protection against cross-site requests, a bean of the application's making: not for the path of its webhook. */
+@Singleton class Protections:
+  @CdiProduces @Singleton def crossSite: CrossSiteProtection = CrossSiteProtection().except(_.requestURI.endsWith("/hook"))
+
+/** A second producer of it, not discovered; SE102's test adds it by hand. */
+class OtherProtections:
+  @CdiProduces @Singleton def crossSite: CrossSiteProtection = CrossSiteProtection()
 
 /** A second mechanism. No bean-defining annotation, so discovery leaves it out; SE101's test adds it by hand. */
 class OtherMechanism extends HttpAuthenticationMechanism:

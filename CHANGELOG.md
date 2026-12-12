@@ -16,4 +16,8 @@ The first version (plan items A-SE1 to A-SE4 of `ANJUNAR-STACK-PLAN.md`; `docs/A
 * `scala-ee-security-cdi`: the mechanism as a CDI bean of any scope with its stores injected, installed by a
   `DeploymentCustomizer` of Servlet's automatic start or by `SecurityCdi(container).install(info)`; CDI's
   `HttpServletRequest` reaches `cleanSubject` on logout; two mechanism beans are the deployment problem SE101.
-* Tests on Servlet's test kit, on the JVM and on Node.js: 37 on each.
+* `CrossSiteProtection`, for the application to install (with CDI, a bean of this type): a request that another site's
+  page made the browser send is answered 403 before the mechanism, by `Sec-Fetch-Site` and `Origin`; no token in forms
+  (the family's security review of 2026-12-12). Recommended wherever a session carries a login. It needs Scala EE
+  Servlet 1.1.
+* Tests on Servlet's test kit, on the JVM and on Node.js: 43 on each.

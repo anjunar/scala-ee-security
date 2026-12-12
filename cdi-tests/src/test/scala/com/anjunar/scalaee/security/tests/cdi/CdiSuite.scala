@@ -55,6 +55,28 @@ class CdiSuite extends munit.FunSuite:
     }
   }
 
+  test("the protection bean refuses another site's page before the mechanism, but not where it makes an exception") {
+    withServer { server =>
+      val client = server.client()
+      client.get("/api/account", Ada)
+      val evil = Seq("Origin" -> "https://evil.example", "Sec-Fetch-Site" -> "cross-site")
+      assertEquals(client.post("/api/account/logout", "", "text/plain", evil*).status, 403)
+      assertEquals(Log.take(), Nil)
+      assertEquals(client.get("/api/account").text, AdaSeen)
+      assertEquals(client.post("/api/account/hook", "", "text/plain", evil*).status, 404)
+    }
+  }
+
+  test("SE102: two protection beans are a deployment problem") {
+    val classes = Seq(Reflection.registry.resolve[Protections], Reflection.registry.resolve[OtherProtections])
+    val found   = Validation.runSelected(Level.Deployment, classes, Seq(new SecurityCdiExtension)).diagnostics
+    val message = found.find(_.code == "C299").getOrElse(fail(found.map(_.render).mkString("\n"))).message
+    assert(message.contains("SE102 error CrossSiteProtection"), message)
+    assert(message.contains("has 2, declared in com.anjunar.scalaee.security.tests.cdi.OtherProtections, com.anjunar.scalaee.security.tests.cdi.Protections"), message)
+    val alone = Validation.runSelected(Level.Deployment, classes.take(1), Seq(new SecurityCdiExtension)).diagnostics
+    assert(!alone.exists(_.message.contains("SE102")), alone.map(_.render).mkString("\n"))
+  }
+
   test("the automatic start installs the filter through the customizer bean, before JAX-RS") {
     Log.take()
     val engine = new InMemoryEngine()
@@ -68,6 +90,7 @@ class CdiSuite extends munit.FunSuite:
     try
       val login = engine.send(TestRequest.get("/api/account", Ada))
       assertEquals(login.text, AdaSeen)
+      assertEquals(engine.send(TestRequest.post("/api/account/logout", "", "Content-Type" -> "text/plain", "Sec-Fetch-Site" -> "cross-site")).status, 403)
       val cookie = login.header("Set-Cookie").map(_.takeWhile(_ != ';')).getOrElse(fail("no session cookie"))
       assertEquals(engine.send(TestRequest.get("/api/account", "Cookie" -> cookie)).text, AdaSeen)
       assertEquals(engine.send(TestRequest.post("/api/account/logout", "", "Cookie" -> cookie, "Content-Type" -> "text/plain")).text, "after logout user=-")

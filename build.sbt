@@ -59,10 +59,10 @@ lazy val notPublished = Seq(publish / skip := true)
 /** Node.js on the JavaScript backend: CommonJS, so that Scala EE Servlet's `@JSImport("node:http")` links. */
 lazy val nodeLinking = Seq(scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.CommonJSModule)))
 
-// The siblings' 1.0.0 releases, from the local Ivy repository until the family is on Maven Central: Servlet's
-// `Authentication` seam (its Q-S7) and JAX-RS's `UserPrincipal` and `SecurityContext` (its Q-RS10) are in them as this
-// member needs them (docs/ARCHITECTURE.md 3).
-lazy val servletV = "1.0.0"
+// Servlet's 1.1, for `AllowedOrigins` (docs/ARCHITECTURE.md 6.7), its snapshot until the family's release. JAX-RS's and
+// CDI's 1.0.0 releases: JAX-RS's `UserPrincipal` and `SecurityContext` (its Q-RS10) and Servlet's `Authentication` seam
+// (its Q-S7) are in 1.0 as this member needs them (3).
+lazy val servletV = "1.1.0-SNAPSHOT"
 lazy val jaxRsV   = "1.0.0"
 lazy val cdiV     = "1.0.0"
 lazy val munitV   = "1.2.0"

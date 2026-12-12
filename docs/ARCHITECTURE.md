@@ -1,6 +1,7 @@
 # Scala EE Security: architecture
 
-Draft 0.1, 2026-12-08. A member of the Scala EE family, decided by the owner on 2026-12-08 (14:42 local, "Ja, beides
+Draft 0.2, 2026-12-12: the opt-in protection against cross-site requests (6.7, ADR-SE08), finding SE-1 of the family's
+security review. Draft 0.1, 2026-12-08. A member of the Scala EE family, decided by the owner on 2026-12-08 (14:42 local, "Ja, beides
 Repos und beim sotieria ersatz nur das was wir brauchen"; `ANJUNAR-STACK-PLAN.md` Q-AS4, items A-SE1 to A-SE4; audit
 finding F-AS18). Ids: decisions `ADR-SEn`, open questions `Q-SEn`, deployment problems `SEnnn`, requests to siblings
 `XR-SEn` (none so far).
@@ -41,12 +42,14 @@ class-path scanning; JVM and Node.js. The licence is MIT. Nothing is pushed or p
 
 ## 3. The siblings' seams
 
-This member needs no change in a sibling; it builds on their 1.0.0 releases:
+This member needs no change in a sibling; it builds on Servlet's 1.1, for `AllowedOrigins` (6.7), and on the 1.0.0
+releases of JAX-RS and CDI:
 
 | Seam | Sibling | Used for |
 |---|---|---|
 | `Authentication`, an exchange attachment that every request wrapper sees: `setAuthentication`, `logout()`, `userPrincipal`, `remoteUser`, `authType`, `isUserInRole` (with the specification's `*` and `**`) | Servlet (its Q-S7) | The caller of a request (6.1) |
 | `DeploymentInfo.filterMappings`, filters by instance, `HttpServletRequestWrapper` | Servlet | The runtime's filter first in the chain (6.1), logout through the mechanism (6.4) |
+| `AllowedOrigins`, the rules which page may make a browser send a request, shared with the WebSocket member's handshake check | Servlet's HTTP core, since 1.1 | The protection against cross-site requests (6.7) |
 | Sessions with `changeSessionId`, `isNew`, attributes, invalidation | Servlet | The registered session (6.2) |
 | `DeploymentCustomizer`, `CurrentRequest` | Servlet's CDI module (XR-RS1 point 7) | The automatic start's deployment, CDI's `HttpServletRequest` (7) |
 | `SecurityContext` from the servlet request; a principal that is both APIs' `UserPrincipal` passes through unchanged | JAX-RS (its Q-RS10, XR-RS1 point 1, RS6) | `getUserPrincipal` and `isUserInRole` in resources and filters (6.5) |
@@ -182,6 +185,22 @@ The WebSocket member's handshake is a request of the deployment: where it is ser
 request has the caller as every other request does (`request.userPrincipal`, `request.authentication`). The stack's
 handshake reads its principal from its own session attribute, which this member does not touch.
 
+### 6.7 Cross-site requests
+
+A browser sends the user's cookies with a request that a page of another site made it send. Servlet's session cookie is
+`SameSite=Lax`, so that a browser leaves it out of another site's `POST`; that is one attribute of one cookie. It does
+not cover a page of a sibling subdomain (same site, another origin), an application that sets `SameSite=None`, Basic
+authentication or a client certificate (the security review's SE-1).
+
+`CrossSiteProtection().install(info)` adds the filter `scala-ee-security-cross-site`, in front of every other filter, the
+mechanism's included, so that another site's page cannot log its visitor in either. A request with a method other than
+`GET`, `HEAD` and `OPTIONS` passes where the browser says `Sec-Fetch-Site: same-origin` or `none` (the user asked for
+it), where its `Origin` is one the application named, and, without `Sec-Fetch-Site`, where its `Origin` is the request's
+own or missing. Any other is answered 403. The rules are Servlet's `AllowedOrigins`, as Go's `CrossOriginProtection` has
+them; there is no token in forms and no state. `except` leaves requests out: an endpoint with bearer tokens, a webhook.
+
+What changes something on `GET` is not protected, and no token protects it either.
+
 ## 7. CDI (`scala-ee-security-cdi`)
 
 - **The mechanism** is the application's bean of type `HttpAuthenticationMechanism`, of any scope; its stores are beans
@@ -192,13 +211,15 @@ handshake reads its principal from its own session attribute, which this member 
 - **The filter** joins the automatic start's deployment through a singleton `DeploymentCustomizer` that the extension
   adds; it comes first whatever order the customizers run in. A server built by hand installs it with
   `SecurityCdi(container).install(info)`, beside `ServletCdi` and `RestCdi`.
+- **The protection against cross-site requests** (6.7) is the application's bean of type `CrossSiteProtection`, made by a
+  producer, if it has one; the customizer installs its filter, with or without a mechanism. Two are **SE102**.
 - **Logout**: CDI's `HttpServletRequest` is the request the filter hands on (the filter sets Servlet's
   `CurrentRequest`), so that `logout()` of an injected request reaches `cleanSubject`, as `SoteriaLogin` needs. A bean
   that used the injected request before the filter ran keeps the container's request for that request.
 
 ## 8. Tests
 
-`sbt test` runs both test projects on the JVM and on Node.js (37 tests on each, 2026-12-08):
+`sbt test` runs both test projects on the JVM and on Node.js (43 tests on each, 2026-12-12):
 
 - `tests/`, without CDI, on Servlet's test kit: the API's values; the four statuses (the runtime's 401, the
   mechanism's own answer, the servlet not reached); a login with the application's principal, its roles and the
@@ -206,10 +227,12 @@ handshake reads its principal from its own session attribute, which this member 
   that keeps cookies; the new session id at a login in a session the client had, the old id carrying no caller; a login
   in a new session; registration under another name, without a login, replaced, kept after a failed login; logout with
   the default `cleanSubject`, without it, and with one that invalidates the session; the context's phases; installing
-  twice; the filter's place; JAX-RS's `SecurityContext` through its servlet.
+  twice; the filter's place; JAX-RS's `SecurityContext` through its servlet; the protection against cross-site requests:
+  what it refuses before the mechanism, what passes, named origins and exceptions, its filter's place.
 - `cdi-tests/`, with CDI: an `@ApplicationScoped` mechanism with an `@ApplicationScoped` store injected through its
   constructor, on a server built by hand; logout through CDI's injected `HttpServletRequest`; the automatic start on
-  the in-memory engine, the filter installed by the customizer; SE101 with two mechanisms, at the container's start and in a validation bootstrap (what `cdiValidate` runs); no mechanism, no filter.
+  the in-memory engine, the filter installed by the customizer; SE101 with two mechanisms, at the container's start and in a validation bootstrap (what `cdiValidate` runs); no mechanism, no filter;
+  the protection as a bean, on both kinds of server, and SE102 with two.
 
 ## 9. The Anjunar stack's move (C3)
 
@@ -250,8 +273,12 @@ reads "has a principal" as "is signed in".
   through the request wrapper it hands on, and the CDI module makes that wrapper CDI's request.
 - **ADR-SE06, one mechanism.** The stack has one; several would need an order and a way to combine statuses that no
   caller asks for. Two beans are SE101.
-- **ADR-SE07, the first release is 1.1.0.** The member joins with the family's 1.1 round, on its 1.0.0 siblings, as
-  Scala EE WebSocket does (`version.sbt` 1.1.0-SNAPSHOT).
+- **ADR-SE07, the first release is 1.1.0.** The member joins with the family's 1.1 round, as Scala EE WebSocket does
+  (`version.sbt` 1.1.0-SNAPSHOT).
+- **ADR-SE08, the protection against cross-site requests is the application's to ask for.** On by default it would refuse
+  what some applications offer other sites on purpose: the stack's MCP and OAuth endpoints answer with CORS and bearer
+  tokens, and Scala EE Security cannot tell them from a forged form. The session cookie's `SameSite=Lax` stays the
+  default protection, and the README recommends this one to every application whose session carries a login.
 
 ## 11. Open questions
 
@@ -263,3 +290,4 @@ None needs the owner now. Q-SE1, for C3: whether the stack keeps its own session
 | Code | Where | Meaning |
 |---|---|---|
 | SE101 | `cdiValidate`, the container's start (inside CDI's C299) | More than one bean of type `HttpAuthenticationMechanism`; the message names their classes |
+| SE102 | `cdiValidate`, the container's start (inside CDI's C299) | More than one bean of type `CrossSiteProtection`; the message names the classes that declare them |

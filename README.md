@@ -62,6 +62,9 @@ Deployed on Scala EE Servlet, `GET /me` with `X-Login: ada:lovelace` answers `ad
 `nobody, admin: false`, and with a wrong password 401. A JAX-RS resource reads the same caller from
 `@Context SecurityContext`.
 
+`CrossSiteProtection().install(info)` refuses requests that another site's page made the browser send, where they would
+change something; install it wherever a session carries a login.
+
 Left out on purpose (architecture, section 1): the built-in Form, Basic and OpenID Connect mechanisms, database and
 LDAP stores, remember-me, `@RolesAllowed` and security constraints, JASPIC, more than one mechanism per deployment.
 Route policies stay the application's JAX-RS filters that ask the security context.

@@ -26,7 +26,8 @@ object Security:
 
   /** Adds the filter that calls `mechanism` for every request (6.1): mapped to every path for requests (not for forwards,
     * includes, error and asynchronous dispatches, which keep the request's caller), before every filter the deployment
-    * has or gets, asynchronous requests allowed. Installing twice is an `IllegalStateException`.
+    * has or gets but [[CrossSiteProtection]]'s, asynchronous requests allowed. Installing twice is an
+    * `IllegalStateException`.
     */
   def install(info: DeploymentInfo, mechanism: HttpAuthenticationMechanism): DeploymentInfo =
     install(info, mechanism, _ => ())
@@ -42,7 +43,8 @@ object Security:
     if info.filters.exists(_.name == FilterName) then
       throw new IllegalStateException(s"the deployment has a filter named $FilterName already: install Scala EE Security once")
     info.addFilter(Servlets.filter(FilterName, new SecurityFilter(mechanism, entered)).setAsyncSupported(true))
-    info.filterMappings.prepend(
+    info.filterMappings.insert(
+      if info.filterMappings.headOption.exists(_.filterName == CrossSiteProtection.FilterName) then 1 else 0,
       FilterMappingInfo(FilterName, FilterMappingInfo.Target.UrlPattern("/*"), Set(DispatcherType.Request))
     )
     info

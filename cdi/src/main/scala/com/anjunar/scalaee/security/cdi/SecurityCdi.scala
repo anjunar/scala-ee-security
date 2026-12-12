@@ -6,7 +6,7 @@ import com.anjunar.scalaee.cdi.se.SeContainer
 import com.anjunar.scalaee.cdi.spi.{AfterBeanDiscovery, AfterDeploymentValidation, BeanManager, DeploymentException, Diagnostic, Extension, Severity}
 import com.anjunar.scalaee.reflection.Reflection
 import com.anjunar.scalaee.security.authentication.mechanism.http.HttpAuthenticationMechanism
-import com.anjunar.scalaee.security.servlet.Security
+import com.anjunar.scalaee.security.servlet.{CrossSiteProtection, Security}
 import com.anjunar.scalaee.servlet.cdi.{CurrentRequest, DeploymentCustomizer}
 import com.anjunar.scalaee.servlet.container.DeploymentInfo
 
@@ -18,6 +18,8 @@ import com.anjunar.scalaee.servlet.container.DeploymentInfo
   *  - '''the filter''' joins the deployment of Servlet's automatic start through a singleton `DeploymentCustomizer` of
   *    Servlet's CDI module (XR-RS1 point 7), before every other filter whatever order the customizers run in; a server
   *    built by hand installs it with [[SecurityCdi]];
+  *  - '''the protection against cross-site requests''' is the application's bean of type `CrossSiteProtection`, if it has
+  *    one; its filter comes before the mechanism's. Two such beans are the deployment problem SE102;
   *  - '''logout''': CDI's `HttpServletRequest` is the request the filter hands on, from the filter on, so that the
   *    `logout()` of an injected request calls the mechanism's `cleanSubject` (6.4). A bean that called a method of the
   *    injected request before the filter ran keeps the container's request for that request.
@@ -31,16 +33,23 @@ final class SecurityCdiExtension extends Extension:
       .produceWith[DeploymentCustomizer](i => new SecurityInstaller(i))
 
   def afterValidation(@Observes event: AfterDeploymentValidation, manager: BeanManager): Unit =
-    val mechanisms = manager.createInstance().select[HttpAuthenticationMechanism]
+    val mechanisms  = manager.createInstance().select[HttpAuthenticationMechanism]
+    val protections = manager.createInstance().select[CrossSiteProtection]
     if mechanisms.isAmbiguous then event.addDeploymentProblem(new DeploymentException(Seq(SecurityCdi.ambiguous(manager))))
+    if protections.isAmbiguous then event.addDeploymentProblem(new DeploymentException(Seq(SecurityCdi.protections(manager))))
 
-/** Installs the mechanism bean into a servlet deployment (7): the automatic start's customizer, and [[SecurityCdi]]. */
+/** Installs the mechanism bean and the protection bean into a servlet deployment (7), whichever there is: the automatic
+  * start's customizer, and [[SecurityCdi]].
+  */
 final class SecurityInstaller(beans: Instance[Any]) extends DeploymentCustomizer:
   def customize(deployment: DeploymentInfo): Unit =
     val mechanisms = beans.select[HttpAuthenticationMechanism]
     if mechanisms.isResolvable then
       val current = beans.select[CurrentRequest].get
       val _       = Security.install(deployment, mechanisms.get, request => current.request = request)
+    val protections = beans.select[CrossSiteProtection]
+    if protections.isResolvable then
+      val _ = protections.get.install(deployment)
 
 /** The integration of a CDI container, for a server built by hand (with a `ServerStartup.Disabled` bean), beside
   * Servlet's CDI integration:
@@ -53,7 +62,9 @@ final class SecurityInstaller(beans: Instance[Any]) extends DeploymentCustomizer
   * With Servlet's automatic start nothing is to be done: the customizer installs the filter.
   */
 final class SecurityCdi(val container: SeContainer):
-  /** Adds the filter that calls the container's mechanism bean; a container without one adds nothing. */
+  /** Adds the filter that calls the container's mechanism bean, and that of its [[CrossSiteProtection]] bean; a container
+    * without one adds nothing.
+    */
   def install(info: DeploymentInfo): DeploymentInfo =
     new SecurityInstaller(container).customize(info)
     info
@@ -69,4 +80,14 @@ object SecurityCdi:
       Severity.Error,
       "HttpAuthenticationMechanism",
       s"Scala EE Security calls one HttpAuthenticationMechanism, and the deployment has ${classes.size}: ${classes.mkString(", ")}"
+    )
+
+  /** SE102, with the classes that declare the beans. */
+  private[cdi] def protections(manager: BeanManager): Diagnostic =
+    val classes = manager.getBeans(Reflection.typeOf[CrossSiteProtection]).toSeq.map(_.beanClass.fullName).sorted
+    Diagnostic(
+      "SE102",
+      Severity.Error,
+      "CrossSiteProtection",
+      s"a deployment has one CrossSiteProtection, and this one has ${classes.size}, declared in ${classes.mkString(", ")}"
     )

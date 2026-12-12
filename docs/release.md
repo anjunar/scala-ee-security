@@ -30,11 +30,12 @@ against `SCALA_EE_API_BASELINE`) is added; `sbt-mima-plugin` is in `project/plug
 
 ## 3. Before the release
 
-1. The siblings it builds on are on Maven Central: Reflection 1.0.1 (the plug-in), Servlet 1.0.0
-   (`scala-ee-servlet-api`, `scala-ee-servlet`, `scala-ee-servlet-cdi`, the test kit for the tests), JAX-RS 1.0.0
+1. The siblings it builds on are on Maven Central: Reflection 1.0.1 (the plug-in), Servlet 1.1.0, for its
+   `AllowedOrigins` (`scala-ee-servlet-api`, `scala-ee-servlet`, `scala-ee-servlet-cdi`, the test kit for the tests;
+   `servletV` in `build.sbt` is its snapshot until then, and 1.1.0 is released before this member), JAX-RS 1.0.0
    (`scala-ee-jax-rs-api`; the servlet and CDI modules for the tests) and CDI 1.0.0 (the API, the plug-in for the
    tests). Until then they come from the local Ivy repository. If a sibling's 1.1.0 is released first and the stack
-   moves to it, `servletV`, `jaxRsV` and `cdiV` in `build.sbt` follow, then the tests again.
+   moves to it, `jaxRsV` and `cdiV` in `build.sbt` follow, then the tests again.
 2. `sbt --server -batch "test"` green: both test projects on the JVM and on Node.js.
 
 ## 4. Releasing 1.1.0
