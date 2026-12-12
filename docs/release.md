@@ -4,13 +4,13 @@ For the owner: the steps that publish a release to Maven Central. They follow Sc
 there), which follow JSON Mapper's, Reflection's and the owner's other repositories under `com.anjunar`. Nothing in the
 build publishes by itself, and nothing here runs without the owner's credentials and key. No session signs, uploads,
 tags or pushes unless the owner says so. The repository is on GitHub since 2026-12-09, `anjunar/scala-ee-security`
-(`master`), created on the owner's word; it is private for now, and making it public is the owner's step.
+(`master`), created on the owner's word, and public since 2026-12-12.
 
 ## 1. What the first release contains
 
 Plan items A-SE1 to A-SE4 of `ANJUNAR-STACK-PLAN.md` (`docs/ARCHITECTURE.md`, draft 0.1): the API, the runtime on Scala
 EE Servlet and the CDI integration, tested on the JVM and on Node.js. The first release is **1.1.0**, with the family's
-1.1 round, as Scala EE WebSocket's (ADR-SE07): `version.sbt` is `1.1.0-SNAPSHOT`.
+1.1 round, as Scala EE WebSocket's (ADR-SE07).
 
 ## 2. What the build has
 
@@ -65,3 +65,10 @@ pwsh -File scripts/publish-central.ps1 -SkipPublishSigned -PublishingType USER_M
 
 and publish the deployment in the Portal's web interface. Central may stay in PUBLISHING longer than the script polls;
 a timeout is not a failed release, so check the deployment's state and never upload twice.
+
+## 1.1.0, released on 2026-12-13
+
+The twelve members of the family were published together, on the owner's word: in a release clone the branch `1.1.x`,
+the release commit and the tag `v1.1.0`, the signed bundle from that tag, the upload as `USER_MANAGED`, and the Portal's
+release of each member after the ones it depends on. Every sibling and plug-in is named at 1.1.0. `1.1.x` goes on as
+1.1.1-SNAPSHOT and `master` as 1.2.0-SNAPSHOT, both on the siblings' releases from Maven Central.
