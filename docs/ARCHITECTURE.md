@@ -1,6 +1,7 @@
 # Scala EE Security: architecture
 
-Draft 0.2, 2026-12-12: the opt-in protection against cross-site requests (6.7, ADR-SE08), finding SE-1 of the family's
+Draft 0.3, 2026-12-22: `reflectionCheck` reads the published JARs for reflection at run time (8), from the owner's
+roadmap of that day, phase 1, package 5. Draft 0.2, 2026-12-12: the opt-in protection against cross-site requests (6.7, ADR-SE08), finding SE-1 of the family's
 security review. Draft 0.1, 2026-12-08. A member of the Scala EE family, decided by the owner on 2026-12-08 (14:42 local, "Ja, beides
 Repos und beim sotieria ersatz nur das was wir brauchen"; `ANJUNAR-STACK-PLAN.md` Q-AS4, items A-SE1 to A-SE4; audit
 finding F-AS18). Ids: decisions `ADR-SEn`, open questions `Q-SEn`, deployment problems `SEnnn`, requests to siblings
@@ -233,6 +234,10 @@ What changes something on `GET` is not protected, and no token protects it eithe
   constructor, on a server built by hand; logout through CDI's injected `HttpServletRequest`; the automatic start on
   the in-memory engine, the filter installed by the customizer; SE101 with two mechanisms, at the container's start and in a validation bootstrap (what `cdiValidate` runs); no mechanism, no filter;
   the protection as a bean, on both kinds of server, and SE102 with two.
+
+`reflectionCheck`, in the CI too, reads the class files of the published JARs, for the JVM and for Scala.js, what
+Reflection generates included: no `java.lang.reflect`, no class loaded, created or found by its name, no method handle,
+no structural type (`project/ReflectionScan.scala`).
 
 ## 9. The Anjunar stack's move (C3)
 

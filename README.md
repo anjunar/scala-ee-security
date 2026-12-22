@@ -106,9 +106,11 @@ Central.
 
 ```powershell
 sbt --server -batch "test"
+sbt --server -batch "reflectionCheck"
 ```
 
-runs the tests without CDI and with CDI, on the JVM and on Node.js.
+The first runs the tests without CDI and with CDI, on the JVM and on Node.js. The second reads the class files of the
+published JARs and fails where one uses reflection at run time.
 
 ## Licence
 

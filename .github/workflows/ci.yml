@@ -1,4 +1,5 @@
-# Continuous integration on Linux: the README's tests, with and without CDI, on the JVM and on Node.js.
+# Continuous integration on Linux: the README's tests, with and without CDI, on the JVM and on Node.js, and the scan of
+# the published JARs for reflection at run time.
 # The other members of the family come from Maven Central, in the versions the build names. Each step is an sbt of its
 # own (`sbt --server -batch`, no thin client), and runs even if an earlier one failed, so that one run names every
 # failing check.
@@ -70,6 +71,10 @@ jobs:
       - name: Tests, JVM and Node.js
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: sbt --server -batch "testFull"
+
+      - name: No reflection at run time in the published JARs
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: sbt --server -batch "reflectionCheck"
 
       - name: Keep the downloads
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}

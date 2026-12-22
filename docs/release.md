@@ -36,7 +36,8 @@ against `SCALA_EE_API_BASELINE`) is added; `sbt-mima-plugin` is in `project/plug
    (`scala-ee-jax-rs-api`; the servlet and CDI modules for the tests) and CDI 1.0.0 (the API, the plug-in for the
    tests). Until then they come from the local Ivy repository. If a sibling's 1.1.0 is released first and the stack
    moves to it, `jaxRsV` and `cdiV` in `build.sbt` follow, then the tests again.
-2. `sbt --server -batch "test"` green: both test projects on the JVM and on Node.js.
+2. `sbt --server -batch "test"` green: both test projects on the JVM and on Node.js. `reflectionCheck` green: no
+   published class file uses reflection at run time.
 
 ## 4. Releasing 1.1.0
 

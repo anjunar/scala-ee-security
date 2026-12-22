@@ -14,7 +14,8 @@
 //   cdi-tests  the unit tests with CDI (MUnit, JVM and Node.js): a mechanism and an identity store as beans, the
 //              automatic start's customizer, JAX-RS with CDI (8). Not published.
 //
-// Checks: `sbt test` runs both test projects on the JVM and on Node.js.
+// Checks: `sbt test` runs both test projects on the JVM and on Node.js; `reflectionCheck` scans the published JARs for
+// reflection at run time (project/ReflectionScan.scala).
 //
 // Release (docs/release.md): the version is in version.sbt; `publishAllLocal` publishes the published rows to the local
 // Ivy repository, `publishAllSigned` stages them signed for Maven Central, which only the owner runs.
@@ -157,6 +158,9 @@ lazy val cdiTests = projectMatrix
 // The published artifacts (docs/release.md): the API, the runtime and the CDI integration, for the JVM and Scala.js.
 lazy val publishedProjects = Seq("securityApi", "securityApiJS", "security", "securityJS", "securityCdi", "securityCdiJS")
 
+// No run-time reflection: the published JARs, scanned (project/ReflectionScan.scala).
+lazy val reflectionCheck = taskKey[Unit]("Reads the class files of the published JARs, both rows, and fails where one uses reflection at run time.")
+
 lazy val root = project
   .in(file("."))
   .aggregate((securityApi.projectRefs ++ security.projectRefs ++ securityCdi.projectRefs ++ tests.projectRefs ++ cdiTests.projectRefs)*)
@@ -164,5 +168,10 @@ lazy val root = project
     name := "scala-ee-security-root",
     notPublished,
     addCommandAlias("publishAllLocal", publishedProjects.map(_ + "/publishLocal").mkString(";", ";", "")),
-    addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", ""))
+    addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", "")),
+    reflectionCheck := Def.uncached {
+      val conv = fileConverter.value
+      val jars = (Compile / packageBin).all(ScopeFilter(inProjects(publishedProjects.map(LocalProject(_))*))).value
+      ReflectionScan.run(jars.map(j => conv.toPath(j).toFile), Nil, (ThisBuild / baseDirectory).value / "target" / "reflection-scan.txt", streams.value.log)
+    }
   )
