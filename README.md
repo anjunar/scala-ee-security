@@ -10,6 +10,8 @@ Scala 3, where it stands in for Jakarta Security as Soteria implements it.
 
 **Documentation: [docs.anjunar.com/en/guides/security](https://docs.anjunar.com/en/guides/security)**
 
+The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](https://github.com/anjunar/scala-ee)
+
 ## Adding it to a build
 
 ```scala
