@@ -83,7 +83,8 @@ All are built for the JVM and Scala.js.
 
 ## Documentation
 
-The family's documentation is one site, [docs.anjunar.com](https://docs.anjunar.com/en). It describes the 1.1 line.
+The family's documentation is one site, [docs.anjunar.com](https://docs.anjunar.com/en). It describes the 1.1 line and
+[marks what comes with 1.2](https://github.com/anjunar/scala-ee-docs/blob/master/content/en/start/next.md).
 
 * [Security guide](https://docs.anjunar.com/en/guides/security): the caller, identity stores, the mechanism, the
   deployment, sessions and logout, CDI, a token per request.
