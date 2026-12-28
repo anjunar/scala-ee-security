@@ -63,9 +63,9 @@ lazy val nodeLinking = Seq(scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.C
 // The siblings, from Maven Central: Servlet 1.1 for `AllowedOrigins` (docs/ARCHITECTURE.md 6.7); its `Authentication` seam
 // (its Q-S7) and JAX-RS's `UserPrincipal` and `SecurityContext` (its Q-RS10) are in them since 1.0, as this member needs
 // them (3).
-lazy val servletV = "1.1.0"
-lazy val jaxRsV   = "1.1.0"
-lazy val cdiV     = "1.1.0"
+lazy val servletV = "2.0.0"
+lazy val jaxRsV   = "2.0.0"
+lazy val cdiV     = "2.0.0"
 lazy val munitV   = "1.2.0"
 
 /** The API (5): what an application's mechanism and identity store are written against. */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (2026-12-28)
+
+- Align security, CDI, Servlet and JAX-RS integration with the Scala EE 2.0 release.
+
 ## 1.1.0 (2026-12-13)
 
 The first version (plan items A-SE1 to A-SE4 of `ANJUNAR-STACK-PLAN.md`; `docs/ARCHITECTURE.md` draft 0.1).
