@@ -42,6 +42,7 @@ final class CrossSiteProtection private (val origins: AllowedOrigins, exempt: Ht
     info.filterMappings.prepend(
       FilterMappingInfo(CrossSiteProtection.FilterName, FilterMappingInfo.Target.UrlPattern("/*"), Set(DispatcherType.Request))
     )
+    StartupLog.info(s"the protection against cross-site requests is on for the deployment '${info.deploymentName}'")
     info
 
   private[servlet] def allows(request: HttpServletRequest): Boolean =

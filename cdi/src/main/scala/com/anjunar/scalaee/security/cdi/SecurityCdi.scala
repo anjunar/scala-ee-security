@@ -6,7 +6,7 @@ import com.anjunar.scalaee.cdi.se.SeContainer
 import com.anjunar.scalaee.cdi.spi.{AfterBeanDiscovery, AfterDeploymentValidation, BeanManager, DeploymentException, Diagnostic, Extension, Severity}
 import com.anjunar.scalaee.reflection.Reflection
 import com.anjunar.scalaee.security.authentication.mechanism.http.HttpAuthenticationMechanism
-import com.anjunar.scalaee.security.servlet.{CrossSiteProtection, Security}
+import com.anjunar.scalaee.security.servlet.{CrossSiteProtection, Security, StartupLog}
 import com.anjunar.scalaee.servlet.cdi.{CurrentRequest, DeploymentCustomizer}
 import com.anjunar.scalaee.servlet.container.DeploymentInfo
 
@@ -46,10 +46,13 @@ final class SecurityInstaller(beans: Instance[Any]) extends DeploymentCustomizer
     val mechanisms = beans.select[HttpAuthenticationMechanism]
     if mechanisms.isResolvable then
       val current = beans.select[CurrentRequest].get
-      val _       = Security.install(deployment, mechanisms.get, request => current.request = request)
+      val named   = mechanisms.handles.map(_.bean.beanClass.fullName).mkString(", ")
+      val _       = Security.install(deployment, mechanisms.get, request => current.request = request, named)
+    else StartupLog.info("no HttpAuthenticationMechanism bean: the requests have no caller")
     val protections = beans.select[CrossSiteProtection]
     if protections.isResolvable then
       val _ = protections.get.install(deployment)
+    else StartupLog.info("no CrossSiteProtection bean: requests from other sites are not refused here")
 
 /** The integration of a CDI container, for a server built by hand (with a `ServerStartup.Disabled` bean), beside
   * Servlet's CDI integration:
