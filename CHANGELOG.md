@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (unreleased)
+## 2.1.0 (2027-01-02)
 
 * **A start-up log** (`docs/ARCHITECTURE.md` 6.8): the mechanism that answers for a deployment and the protection against
   cross-site requests, or that there is none, on the `System.Logger` `com.anjunar.scalaee.security`. The level of

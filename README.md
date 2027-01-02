@@ -16,14 +16,14 @@ The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](h
 
 ```scala
 // build.sbt
-libraryDependencies += "com.anjunar" %% "scala-ee-security" % "2.0.0"
+libraryDependencies += "com.anjunar" %% "scala-ee-security" % "2.1.0"
 ```
 
 `scala-ee-security` brings the API and Scala EE Servlet. With Scala EE CDI, `scala-ee-security-cdi` makes the
 mechanism and its stores beans. It needs Scala 3.9.0 or later; the family is built and checked with sbt 2.1.2 on
 JDK 25.
 
-1.1.0 is the current release, on Maven Central under `com.anjunar`. The branch `master` builds the next version's
+2.1.0 is the current release, on Maven Central under `com.anjunar`. The branch `master` builds the next version's
 snapshot, which is not published: `sbt publishAllLocal` puts it into the local Ivy repository.
 
 ## A first example
