@@ -20,5 +20,7 @@ project has one maintainer, so an answer can take some days.
 
 | Version | Security fixes |
 |---|---|
+| 2.1.x | yes, in the next patch release; please use the latest one |
+| 2.0.x | please move to 2.1 |
 | 1.1.x | yes, in the next patch release; please use the latest one |
-| `master` (1.2.0-SNAPSHOT) | yes, first of all |
+| `master` (2.2.0-SNAPSHOT) | yes, first of all |
