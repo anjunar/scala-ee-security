@@ -30,15 +30,17 @@ object Security:
     * `IllegalStateException`.
     */
   def install(info: DeploymentInfo, mechanism: HttpAuthenticationMechanism): DeploymentInfo =
-    install(info, mechanism, _ => ())
+    install(info, mechanism, _ => (), mechanism.getClass.getName)
 
   /** As `install`; `entered` sees the request the filter hands on, before the mechanism runs (the CDI module makes it
-    * CDI's `HttpServletRequest`).
+    * CDI's `HttpServletRequest`). `named` is the mechanism's class for the start-up log (6.8), which a client proxy's is
+    * not.
     */
   private[security] def install(
       info: DeploymentInfo,
       mechanism: HttpAuthenticationMechanism,
-      entered: HttpServletRequest => Unit
+      entered: HttpServletRequest => Unit,
+      named: String
   ): DeploymentInfo =
     if info.filters.exists(_.name == FilterName) then
       throw new IllegalStateException(s"the deployment has a filter named $FilterName already: install Scala EE Security once")
@@ -47,6 +49,7 @@ object Security:
       if info.filterMappings.headOption.exists(_.filterName == CrossSiteProtection.FilterName) then 1 else 0,
       FilterMappingInfo(FilterName, FilterMappingInfo.Target.UrlPattern("/*"), Set(DispatcherType.Request))
     )
+    StartupLog.info(s"the authentication mechanism $named answers for every request of the deployment '${info.deploymentName}'")
     info
 
 /** The authentication the runtime gives a request (6.1, Servlet's `Authentication`): the caller, its groups as its

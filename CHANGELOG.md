@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (unreleased)
+
+* **A start-up log** (`docs/ARCHITECTURE.md` 6.8): the mechanism that answers for a deployment and the protection against
+  cross-site requests, or that there is none, on the `System.Logger` `com.anjunar.scalaee.security`. The level of
+  `com.anjunar.scalaee` sets that of the whole family.
+
 ## 2.0.0 (2026-12-28)
 
 - Align security, CDI, Servlet and JAX-RS integration with the Scala EE 2.0 release.

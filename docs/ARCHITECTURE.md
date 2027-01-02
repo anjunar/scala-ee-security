@@ -202,6 +202,14 @@ them; there is no token in forms and no state. `except` leaves requests out: an 
 
 What changes something on `GET` is not protected, and no token protects it either.
 
+### 6.8 The start-up log
+
+Since 2.1 the runtime says which mechanism answers for a deployment and whether the protection against cross-site requests is
+on, and the CDI module where there is no bean of the one or the other, to the `System.Logger`
+`com.anjunar.scalaee.security`, with the level INFO. No caller and no credential is ever written. One setting for `com.anjunar.scalaee` governs the whole family: with `java.util.logging`, which is the default behind `System.Logger`, `com.anjunar.scalaee.level=WARNING` silences the start and `FINE` shows everything. On Node.js, which
+has no `System.Logger`, the lines go to the standard error stream where the system property `com.anjunar.scalaee.log` is
+`info` or `debug`.
+
 ## 7. CDI (`scala-ee-security-cdi`)
 
 - **The mechanism** is the application's bean of type `HttpAuthenticationMechanism`, of any scope; its stores are beans
